@@ -120,8 +120,8 @@ end
 
 @doc raw"""
     kpm_moments(
-        A, kpm_expansion::KPMExpansion,, R::T,
-        tmp = zeros(eltype(R), size(R)..., 3)
+        A, kpm_expansion::KPMExpansion, R::T,
+        tmp = similar(R, size(R)..., 3)
     ) where {T<:AbstractVecOrMat}
 
 If ``R`` is a vector, calculate and return the first ``kpm_expansion.M`` moments as
@@ -137,7 +137,7 @@ where ``| R_n \rangle`` is the n'th column of ``R``.
 """
 function kpm_moments(
     A, kpm_expansion::KPMExpansion, R::T,
-    tmp = zeros(eltype(R), size(R)..., 3)
+    tmp = _zeros_like(R, size(R)..., 3)
 ) where {T<:AbstractVecOrMat}
 
     μ = zeros(eltype(R), kpm_expansion.M)
@@ -149,7 +149,7 @@ end
 @doc raw"""
     kpm_moments(
         A, kpm_expansion::KPMExpansion, U::T, V::T,
-        tmp = zeros(eltype(V), size(V)..., 3)
+        tmp = similar(V, size(V)..., 3)
     ) where {T<:AbstractVecOrMat}
 
 If ``U`` and ``V`` are vector then calculate and return the first `kpm_expansion.M` moments
@@ -165,7 +165,7 @@ where ``| U_n \rangle`` and  ``| V_n \rangle`` are are the n'th columns of each 
 """
 function kpm_moments(
     A, kpm_expansion::KPMExpansion, U::T, V::T,
-    tmp = zeros(eltype(V), size(V)..., 3)
+    tmp = _zeros_like(V, size(V)..., 3)
 ) where {T<:AbstractVecOrMat}
 
     μ = zeros(eltype(U), kpm_expansion.M)
@@ -177,7 +177,7 @@ end
 @doc raw"""
     kpm_moments!(
         μ::AbstractVector, A, kpm_expansion::KPMExpansion, R::T,
-        tmp = zeros(eltype(R), size(R)..., 3)
+        tmp = similar(R, size(R)..., 3)
     ) where {T<:AbstractVecOrMat}
 
 If ``R`` is a vector, calculate and return the first ``M`` moments as
@@ -193,7 +193,7 @@ where ``| R_n \rangle`` is the n'th column of ``R``.
 """
 function kpm_moments!(
     μ::AbstractVector, A, kpm_expansion::KPMExpansion, R::T,
-    tmp = zeros(eltype(R), size(R)..., 3)
+    tmp = _zeros_like(R, size(R)..., 3)
 ) where {T<:AbstractVecOrMat}
 
     @assert length(μ) == kpm_expansion.M
@@ -205,7 +205,7 @@ end
 @doc raw"""
     kpm_moments!(
         μ::AbstractVector, A, kpm_expansion::KPMExpansion, U::T, V::T,
-        tmp = zeros(eltype(V), size(V)..., 3)
+        tmp = similar(V, size(V)..., 3)
     ) where {T<:AbstractVecOrMat}
 
 If ``U`` and ``V`` are vector then calculate and return the first ``M`` moments
@@ -221,7 +221,7 @@ where ``| U_n \rangle`` and  ``| V_n \rangle`` are are the n'th columns of each 
 """
 function kpm_moments!(
     μ::AbstractVector, A, kpm_expansion::KPMExpansion, U::T, V::T,
-    tmp = zeros(eltype(V), size(V)..., 3)
+    tmp = _zeros_like(V, size(V)..., 3)
 ) where {T<:AbstractVecOrMat}
 
     @assert length(μ) == kpm_expansion.M
@@ -255,7 +255,7 @@ end
 @doc raw"""
     kpm_dot(
         A, kpm_expansion::KPMExpansion, R::T,
-        tmp = zeros(eltype(R), size(R)..., 3)
+        tmp = similar(R, size(R)..., 3)
     ) where {T<:AbstractVecOrMat}
 
 If ``R`` is a single vector, then calculate the inner product
@@ -277,7 +277,7 @@ where ``| R_n \rangle`` is a column of ``R``.
 """
 function kpm_dot(
     A, kpm_expansion::KPMExpansion, R::T,
-    tmp = zeros(eltype(R), size(R)..., 3)
+    tmp = _zeros_like(R, size(R)..., 3)
 ) where {T<:AbstractVecOrMat}
 
     (; M, bounds, buf) = kpm_expansion
@@ -290,7 +290,7 @@ end
 @doc raw"""
     kpm_dot(
         A, kpm_expansion::KPMExpansion, U::T, V::T,
-        tmp = zeros(eltype(V), size(V)..., 3)
+        tmp = similar(V, size(V)..., 3)
     ) where {T<:AbstractVecOrMat}
 
 If ``U`` and ``V`` are single vectors, then calculate the inner product
@@ -312,7 +312,7 @@ where ``| U_n \rangle`` and ``| V_n \rangle`` are the columns of each matrix.
 """
 function kpm_dot(
     A, kpm_expansion::KPMExpansion, U::T, V::T,
-    tmp = zeros(eltype(V), size(V)..., 3)
+    tmp = _zeros_like(V, size(V)..., 3)
 ) where {T<:AbstractVecOrMat}
 
     (; M, bounds, buf) = kpm_expansion
@@ -340,7 +340,7 @@ end
 @doc raw"""
     kpm_mul!(
         v′::T, A, kpm_expansion::KPMExpansion, v::T,
-        tmp = zeros(eltype(v), size(v)..., 3)
+        tmp = similar(v, size(v)..., 3)
     ) where {T<:AbstractVecOrMat}
 
 Evaluates ``v^\prime = F(A) \cdot v``, writing the result to ``v^\prime``, where ``F(A)`` is represented by the Chebyshev expansion.
@@ -350,7 +350,7 @@ Lastly, the array `tmp` is used to avoid dynamic memory allocations.
 """
 function kpm_mul!(
     v′::T, A, kpm_expansion::KPMExpansion, v::T,
-    tmp = zeros(eltype(v), size(v)..., 3)
+    tmp = _zeros_like(v, size(v)..., 3)
 ) where {T<:AbstractVecOrMat}
 
     (; M, bounds, buf) = kpm_expansion
@@ -364,7 +364,7 @@ end
 @doc raw"""
     kpm_lmul!(
         A, kpm_expansion::KPMExpansion, v::T,
-        tmp = zeros(eltype(v), size(v)..., 3)
+        tmp = similar(v, size(v)..., 3)
     ) where {T<:AbstractVecOrMat}
 
 Evaluates ``v = F(A) \cdot v``, modifying ``v`` in-place, where ``F(A)`` is represented by the Chebyshev expansion.
@@ -374,7 +374,7 @@ Lastly, the array `tmp` is used to avoid dynamic memory allocations.
 """
 function kpm_lmul!(
     A, kpm_expansion::KPMExpansion, v::T,
-    tmp = zeros(eltype(v), size(v)..., 3)
+    tmp = _zeros_like(v, size(v)..., 3)
 ) where {T<:AbstractVecOrMat}
 
     kpm_mul!(v, A, kpm_expansion, v, tmp)
@@ -417,7 +417,7 @@ end
 @doc raw"""
     kpm_eval!(
         F::AbstractMatrix, A, kpm_expansion::KPMExpansion,
-        tmp = zeros(eltype(F), size(F)..., 3)
+        tmp = similar(F, size(F)..., 3)
     )
 
 Evaluate and write the matrix ``F(A)`` to `F`, where ``A`` is an operator with strictly real eigenvalues
@@ -426,7 +426,7 @@ Lastly, the array `tmp` is used to avoid dynamic memory allocations.
 """
 function kpm_eval!(
     F::AbstractMatrix, A, kpm_expansion::KPMExpansion,
-    tmp = zeros(eltype(F), size(F)..., 3)
+    tmp = _zeros_like(F, size(F)..., 3)
 )
 
     (; M, bounds, buf) = kpm_expansion

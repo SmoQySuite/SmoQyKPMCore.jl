@@ -22,10 +22,4 @@ export kpm_update!, kpm_update_bounds!, kpm_update_order!
 include("lanczos.jl")
 export lanczos, lanczos!
 
-# ensure FFTW uses only a single thread
-function __init__()
-    FFTW.set_num_threads(1)
-    return nothing
-end
-
 end

@@ -56,7 +56,7 @@ end
 @doc raw"""
     kpm_moments(
         M::Int, A, bounds, R::T,
-        tmp = zeros(eltype(R), size(R)..., 3)
+        tmp = similar(R, size(R)..., 3)
     ) where {T<:AbstractVecOrMat}
 
 If ``R`` is a vector, calculate and return the first ``M`` moments as
@@ -72,7 +72,7 @@ where ``| R_n \rangle`` is the n'th column of ``R``.
 """
 function kpm_moments(
     M::Int, A, bounds, R::T,
-    tmp = zeros(eltype(R), size(R)..., 3)
+    tmp = _zeros_like(R, size(R)..., 3)
 ) where {T<:AbstractVecOrMat}
 
     μ = zeros(eltype(R), M)
@@ -84,7 +84,7 @@ end
 @doc raw"""
     kpm_moments(
         M::Int, A, bounds, U::T, V::T,
-        tmp = zeros(eltype(V), size(V)..., 3)
+        tmp = similar(V, size(V)..., 3)
     ) where {T<:AbstractVecOrMat}
 
 If ``U`` and ``V`` are vector then calculate and return the first ``M`` moments
@@ -100,7 +100,7 @@ where ``| U_n \rangle`` and  ``| V_n \rangle`` are are the n'th columns of each 
 """
 function kpm_moments(
     M::Int, A, bounds, U::T, V::T,
-    tmp = zeros(eltype(V), size(V)..., 3)
+    tmp = _zeros_like(V, size(V)..., 3)
 ) where {T<:AbstractVecOrMat}
 
     μ = zeros(eltype(U), M)
@@ -112,7 +112,7 @@ end
 @doc raw"""
     kpm_moments!(
         μ::AbstractVector, A, bounds, R::T,
-        tmp = zeros(eltype(R), size(R)..., 3)
+        tmp = similar(R, size(R)..., 3)
     ) where {T<:AbstractVecOrMat}
 
 If ``R`` is a vector, calculate and return the first ``M`` moments as
@@ -128,15 +128,16 @@ where ``| R_n \rangle`` is the n'th column of ``R``.
 """
 function kpm_moments!(
     μ::AbstractVector, A, bounds, R::T,
-    tmp = zeros(eltype(R), size(R)..., 3)
+    tmp = _zeros_like(R, size(R)..., 3)
 ) where {T<:AbstractVecOrMat}
 
-    @assert iseven(length(μ))
     αₘ   = selectdim(tmp, ndims(tmp), 1)
     αₘ₋₁ = selectdim(tmp, ndims(tmp), 2)
     αₘ₋₂ = selectdim(tmp, ndims(tmp), 3)
     # order of expansion
     N = length(μ)
+    # number of iterations, each of which computes up to two moments
+    Nₙ = cld(N, 2)
     # number of random vector
     Nᵣᵥ = size(R, 2)
     # calculate rescaling coefficients
@@ -146,15 +147,19 @@ function kpm_moments!(
     # α₂ = A′⋅α₁ where A′ is scaled A
     _scaled_matrix_multiply!(αₘ₋₁, A, αₘ₋₂, a, b)
     # μ₁ = tr[Rᵀ⋅R]
-    μ₁ = μ[1] = dot(αₘ₋₂, αₘ₋₂)/Nᵣᵥ
+    μ₁ = dot(αₘ₋₂, αₘ₋₂)/Nᵣᵥ
     # μ₂ = tr[Rᵀ⋅α₂]
-    μ₂ = μ[2] = dot(αₘ₋₁, αₘ₋₂)/Nᵣᵥ
+    μ₂ = dot(αₘ₋₁, αₘ₋₂)/Nᵣᵥ
     # iterate over remaining terms in sum
-    for n in 1:(N÷2)
+    for n in 1:Nₙ
         # μ₂ₘ₋₁ = 2⋅αₘ₋₂ᵀ⋅αₘ₋₂ - μ₁
         μ[2*n-1] = 2 * dot(αₘ₋₂,αₘ₋₂)/Nᵣᵥ - μ₁
-        # μ₂ₘ = 2⋅αₘ₋₁ᵀ⋅αₘ₋₂ - μ₂
-        μ[2*n] = 2 * dot(αₘ₋₁,αₘ₋₂)/Nᵣᵥ - μ₂
+        # μ₂ₘ = 2⋅αₘ₋₁ᵀ⋅αₘ₋₂ - μ₂, skipped on the last iteration if N is odd
+        if 2*n ≤ N
+            μ[2*n] = 2 * dot(αₘ₋₁,αₘ₋₂)/Nᵣᵥ - μ₂
+        end
+        # the next Chebyshev vector is not needed after the last iteration
+        n == Nₙ && break
         # αₘ′ = (a⋅A + b⋅I)⋅αₘ₋₁
         _scaled_matrix_multiply!(αₘ, A, αₘ₋₁, a, b)
         # αₘ = (2-δₘ₋₂)⋅αₘ′ - αₘ₋₂
@@ -169,7 +174,7 @@ end
 @doc raw"""
     kpm_moments!(
         μ::AbstractVector, A, bounds, U::T, V::T,
-        tmp = zeros(eltype(V), size(V)..., 3)
+        tmp = similar(V, size(V)..., 3)
     ) where {T<:AbstractVecOrMat}
 
 If ``U`` and ``V`` are vector then calculate and return the first ``M`` moments
@@ -185,7 +190,7 @@ where ``| U_n \rangle`` and  ``| V_n \rangle`` are are the n'th columns of each 
 """
 function kpm_moments!(
     μ::AbstractVector, A, bounds, U::T, V::T,
-    tmp = zeros(eltype(V), size(V)..., 3)
+    tmp = _zeros_like(V, size(V)..., 3)
 ) where {T<:AbstractVecOrMat}
 
     αₘ = selectdim(tmp, ndims(tmp), 1)
@@ -333,7 +338,7 @@ end
 @doc raw"""
     kpm_dot(
         A, coefs::AbstractVector, bounds, R::T,
-        tmp = zeros(eltype(R), size(R)..., 3)
+        tmp = similar(R, size(R)..., 3)
     ) where {T<:AbstractVecOrMat}
 
 If ``R`` is a single vector, then calculate the inner product
@@ -355,20 +360,21 @@ where ``| R_n \rangle`` is a column of ``R``.
 """
 function kpm_dot(
     A, coefs::AbstractVector, bounds, R::T,
-    tmp = zeros(eltype(R), size(R)..., 3)
+    tmp = _zeros_like(R, size(R)..., 3)
 ) where {T<:AbstractVecOrMat}
 
-    @assert iseven(length(coefs))
     αₘ   = selectdim(tmp, ndims(tmp), 1)
     αₘ₋₁ = selectdim(tmp, ndims(tmp), 2)
     αₘ₋₂ = selectdim(tmp, ndims(tmp), 3)
     # order of expansion
     N = length(coefs)
+    # number of iterations, each of which accounts for up to two terms
+    Nₙ = cld(N, 2)
     # number of random vector
     Nᵣᵥ = size(R, 2)
     # initialize S = 0
     S = zero(eltype(R))
-    # calulate rescaling coefficients
+    # calculate rescaling coefficients
     a, b = _rescaling_coefficients(bounds)
     # α₁ = v
     copyto!(αₘ₋₂, R)
@@ -379,11 +385,15 @@ function kpm_dot(
     # μ₂ = tr[α₂ᵀ⋅R] = tr[α₂ᵀ⋅α₁]
     μ₂ = dot(αₘ₋₁, αₘ₋₂)/Nᵣᵥ
     # iterate over remaining terms in sum
-    for n in 1:(N÷2)
+    for n in 1:Nₙ
         # S = S + c₂ₘ₋₁⋅(2⋅αₘ₋₂ᵀ⋅αₘ₋₂ - μ₁)
         S += coefs[2*n-1] * (2 * dot(αₘ₋₂,αₘ₋₂)/Nᵣᵥ - μ₁)
-        # S = S + c₂ₘ⋅(2⋅αₘ₋₁ᵀ⋅αₘ₋₂ - μ₂)
-        S += coefs[2*n] * (2 * dot(αₘ₋₁,αₘ₋₂)/Nᵣᵥ - μ₂)
+        # S = S + c₂ₘ⋅(2⋅αₘ₋₁ᵀ⋅αₘ₋₂ - μ₂), skipped on the last iteration if N is odd
+        if 2*n ≤ N
+            S += coefs[2*n] * (2 * dot(αₘ₋₁,αₘ₋₂)/Nᵣᵥ - μ₂)
+        end
+        # the next Chebyshev vector is not needed after the last iteration
+        n == Nₙ && break
         # αₘ′ = (a⋅A + b⋅I)⋅αₘ₋₁
         _scaled_matrix_multiply!(αₘ, A, αₘ₋₁, a, b)
         # αₘ = 2⋅αₘ′ - αₘ₋₂ = 2⋅(a⋅A + b⋅I)⋅αₘ₋₁ - αₘ₋₂
@@ -398,7 +408,7 @@ end
 @doc raw"""
     kpm_dot(
         A, coefs::AbstractVector, bounds, U::T, V::T,
-        tmp = zeros(eltype(V), size(V)..., 3)
+        tmp = similar(V, size(V)..., 3)
     ) where {T<:AbstractVecOrMat}
 
 If ``U`` and ``V`` are single vectors, then calculate the inner product
@@ -420,7 +430,7 @@ where ``| U_n \rangle`` and ``| V_n \rangle`` are the columns of each matrix.
 """
 function kpm_dot(
     A, coefs::AbstractVector, bounds, U::T, V::T,
-    tmp = zeros(eltype(V), size(V)..., 3)
+    tmp = _zeros_like(V, size(V)..., 3)
 ) where {T<:AbstractVecOrMat}
 
     αₘ = selectdim(tmp, ndims(tmp), 1)
@@ -454,14 +464,14 @@ end
 
 @doc raw"""
     kpm_mul(
-        A, coefs::AbstractVector, bounds, v::T, tmp = zeros(eltype(v), size(v)..., 3)
+        A, coefs::AbstractVector, bounds, v::T, tmp = similar(v, size(v)..., 3)
     ) where {T<:AbstractVecOrMat}
 
 Evaluate and return the vector ``v^\prime = F(A) \cdot v`` where ``F(A)`` is represented by the Chebyshev expansion.
 For more information refer to [`kpm_mul!`](@ref).
 """
 function kpm_mul(
-    A, coefs::AbstractVector, bounds, v::T, tmp = zeros(eltype(v), size(v)..., 3)
+    A, coefs::AbstractVector, bounds, v::T, tmp = _zeros_like(v, size(v)..., 3)
 ) where {T<:AbstractVecOrMat}
 
     v′ = similar(v)
@@ -473,7 +483,7 @@ end
 @doc raw"""
     kpm_mul!(
         v′::T, A, coefs::AbstractVector, bounds, v::T,
-        tmp = zeros(eltype(v), size(v)..., 3)
+        tmp = similar(v, size(v)..., 3)
     ) where {T<:AbstractVecOrMat}
 
 Evaluates ``v^\prime = F(A) \cdot v``, writing the result to ``v^\prime``, where ``F(A)`` is represented by the Chebyshev expansion.
@@ -486,7 +496,7 @@ Lastly, `tmp` is an array used to avoid dynamic memory allocations.
 """
 function kpm_mul!(
     v′::T, A, coefs::AbstractVector, bounds, v::T,
-    tmp = zeros(eltype(v), size(v)..., 3)
+    tmp = _zeros_like(v, size(v)..., 3)
 ) where {T<:AbstractVecOrMat}
 
     αₘ = selectdim(tmp, ndims(tmp), 1)
@@ -521,7 +531,7 @@ end
 @doc raw"""
     kpm_lmul!(
         A, coefs::AbstractVector, v::T, bounds,
-        tmp = zeros(eltype(v), size(v)..., 3)
+        tmp = similar(v, size(v)..., 3)
     ) where {T<:AbstractVecOrMat}
 
 Evaluates ``v = F(A) \cdot v``, modifying ``v`` in-place, where ``F(A)`` is represented by the Chebyshev expansion.
@@ -531,10 +541,14 @@ The vector `coefs` contains Chebyshev expansion coefficients to approximate ``F(
 of ``A`` is contained in the interval `(bounds[1], bounds[2])` specified by the `bounds` argument.
 The vector `v` is vector getting multiplied by the Chebyshev expansion for ``F(A)``.
 Lastly, `tmp` is an array used to avoid dynamic memory allocations.
+
+!!! note
+    Unlike [`kpm_mul!`](@ref) and the other functions in this package, here `v` comes *before* `bounds`
+    in the argument list, i.e. `kpm_lmul!(A, coefs, v, bounds)` rather than `kpm_lmul!(A, coefs, bounds, v)`.
 """
 function kpm_lmul!(
     A, coefs::AbstractVector, v::T, bounds,
-    tmp = zeros(eltype(v), size(v)..., 3)
+    tmp = _zeros_like(v, size(v)..., 3)
 ) where {T<:AbstractVecOrMat}
 
     kpm_mul!(v, A, coefs, bounds, v, tmp)
@@ -552,14 +566,18 @@ by the vector `coefs`.
 """
 function kpm_eval(x::AbstractFloat, coefs, bounds)
 
-    # calulate rescaling coefficients
+    # calculate rescaling coefficients
     a, b = _rescaling_coefficients(bounds)
-    # calclate x′, a rescaling of x
+    # calculate x′, a rescaling of x
     x′ = a * x + b
     # T₁, T₂ = 1, x′
     T₁, T₂ = one(x′), x′
-    # F = c₁⋅T₁ + c₂⋅T₂
-    F = coefs[1]*T₁ + coefs[2]*T₂
+    # F = c₁⋅T₁
+    F = coefs[1]*T₁
+    # F = c₁⋅T₁ + c₂⋅T₂, if there is more than one coefficient
+    if length(coefs) ≥ 2
+        F += coefs[2]*T₂
+    end
     # rename Tₘ₋₁, Tₘ₋₂ = T₂, T₁
     Tₘ₋₁, Tₘ₋₂ = T₂, T₁
     for cₘ in @view coefs[3:end]
@@ -595,7 +613,7 @@ end
 @doc raw"""
     kpm_eval!(
         F::AbstractMatrix, A, coefs::AbstractVector, bounds,
-        tmp = zeros(eltype(F), size(F)..., 4)
+        tmp = similar(F, size(F)..., 3)
     )
 
 Evaluate and write the matrix ``F(A)`` to `F`, where ``A`` is an operator with strictly real eigenvalues that
@@ -605,7 +623,7 @@ Lastly, `tmp` is used to avoid dynamic memory allocations.
 """
 function kpm_eval!(
     F::AbstractMatrix, A, coefs::AbstractVector, bounds,
-    tmp = zeros(eltype(F), size(F)..., 3)
+    tmp = _zeros_like(F, size(F)..., 3)
 )
 
     copyto!(F, I)
@@ -672,3 +690,17 @@ end
 # evaluate y = A⋅x, modifying y in-place
 _matrix_multiply!(y, A::Function, x) = A(y,x)
 _matrix_multiply!(y, A, x) = mul!(y, A, x)
+
+# allocate a zero-initialized workspace array of size `dims` with the same element type as `X`,
+# on the same device as `X` (e.g. a CuArray for a CuArray input). Falls back to a dense Array
+# if `similar` does not return a dense array, e.g. for sparse inputs.
+function _zeros_like(X, dims...)
+
+    tmp = similar(X, dims...)
+    if !(tmp isa DenseArray)
+        tmp = Array{eltype(X)}(undef, dims...)
+    end
+    fill!(tmp, zero(eltype(tmp)))
+
+    return tmp
+end

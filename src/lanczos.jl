@@ -59,14 +59,14 @@ end
     lanczos!(
         αs::AbstractVector, βs::AbstractVector, v::AbstractVector,
         A, S = I;
-        tmp::AbstractMatrix = zeros(eltype(v), length(v), 5),
+        tmp::AbstractMatrix = similar(v, length(v), 5),
         rng = Random.default_rng()
     )
 
     lanczos!(
         αs::AbstractMatrix, βs::AbstractMatrix, v::AbstractMatrix,
         A, S = I;
-        tmp::AbstractArray = zeros(eltype(v), size(v)..., 5),
+        tmp::AbstractArray = similar(v, size(v)..., 5),
         rng = Random.default_rng()
     )
 
@@ -81,7 +81,7 @@ This implementation introduces additional vector storage so that each Lanczos it
 The number of Lanczos iterations performed equals `niters = length(αs)`, and `niters - 1 == length(βs)`.
 
 Note that `v` is used as the starting vector and is overwritten. If `v` is zero on input, it is first filled with
-random values using `rng`. On output `v` contains the final Lanczos vector, not the (normalized) starting vector.
+random values using `rng`. If `v` is a matrix, this applies separately to each column that is zero. On output `v` contains the final Lanczos vector, not the (normalized) starting vector.
 Use [`lanczos`](@ref) to leave `v` unmodified.
 This function returns a [`SymTridiagonal`](https://docs.julialang.org/en/v1/stdlib/LinearAlgebra/#LinearAlgebra.SymTridiagonal) matrix
 based on the contents of the vectors `αs` and `βs`. Note that the [`eigmin`](https://docs.julialang.org/en/v1/stdlib/LinearAlgebra/#LinearAlgebra.eigmin)
@@ -102,7 +102,7 @@ of length `size(v,2)` will be returned.
 function lanczos!(
     αs::AbstractVector, βs::AbstractVector, v::AbstractVector,
     A, S = I;
-    tmp::AbstractMatrix = zeros(eltype(v), length(v), 5),
+    tmp::AbstractMatrix = _zeros_like(v, length(v), 5),
     rng = Random.default_rng()
 )
 
@@ -127,7 +127,8 @@ function lanczos!(
     αs[1] = real(α)
 
     for n in 2:niters
-        β = real(sqrt(dot(Sw, w)))
+        # clamp at zero so rounding can never give the sqrt a negative argument
+        β = sqrt(max(real(dot(Sw, w)), 0))
         iszero(β) && break
         @. vp = w / β
         @. Svp = Sw / β
@@ -146,7 +147,7 @@ end
 function lanczos!(
     αs::AbstractMatrix, βs::AbstractMatrix, v::AbstractMatrix,
     A, S = I;
-    tmp::AbstractArray = zeros(eltype(v), size(v)..., 5),
+    tmp::AbstractArray = _zeros_like(v, size(v)..., 5),
     rng = Random.default_rng()
 )
 
@@ -156,8 +157,10 @@ function lanczos!(
     @assert niters - 1 == size(βs,1)
     @assert size(αs,2) == size(βs,2) == size(v,2)
     
-    if all(iszero, v)
-        randn!(rng, v)
+    for vn in eachcol(v)
+        if all(iszero, vn)
+            randn!(rng, vn)
+        end
     end
 
     _matrix_multiply!(Sv, S, v)
@@ -176,7 +179,8 @@ function lanczos!(
     for n in 2:niters
         βnm1 = @view βs[n-1,:]
         _vdot!(βnm1, Sw, w)
-        @. βnm1 = sqrt(βnm1)
+        # clamp at zero so rounding can never give the sqrt a negative argument
+        @. βnm1 = sqrt(max(βnm1, 0))
         any(iszero, βnm1) && break
         @. vp = w / βnm1'
         @. Svp = Sw / βnm1'

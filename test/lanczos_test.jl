@@ -63,4 +63,25 @@
     T = lanczos(5, v, A)
     @test iszero(v)
     @test all(isfinite, T)
+
+    # a zero column in the matrix of starting vectors is replaced by a random vector
+    V₀ = copy(V)
+    V₀[:,2] .= 0
+    Tm = lanczos(5, V₀, A)
+    @test all(T -> all(isfinite, T), Tm)
+    # columns that were not zero are unaffected
+    @test Tm[1] ≈ lanczos(5, V[:,1], A)
+    @test Tm[3] ≈ lanczos(5, V[:,3], A)
+
+    # running past the dimension of the Krylov space stays finite and still
+    # reproduces the extremal eigenvalues, with and without S
+    for S′ in (I, S)
+        Tks = lanczos(2N, V, A, S′)
+        Tk = lanczos(2N, V[:,1], A, S′)
+        @test all(isfinite, Tk)
+        @test all(T -> all(isfinite, T), Tks)
+        λ = eigvals(Matrix(A) * Matrix(S′ * I(N)))
+        @test eigmin(Tk) ≈ minimum(real, λ)
+        @test eigmax(Tk) ≈ maximum(real, λ)
+    end
 end
