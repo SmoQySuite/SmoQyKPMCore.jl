@@ -11,7 +11,7 @@
 
 # Similar generalizations of Lanczos have been considered in [2] and [3].
 #
-# 1. C. C. Paige, IMA J. Appl. Math., 373-381 (1972),
+# 1. C. C. Paige, IMA J. Appl. Math. 10, 373-381 (1972),
 # https://doi.org/10.1093%2Fimamat%2F10.3.373.
 # 2. H. A. van der Vorst, Math. Comp. 39, 559-561 (1982),
 # https://doi.org/10.1090/s0025-5718-1982-0669648-0
@@ -36,14 +36,11 @@ and [`eigmax`](https://docs.julialang.org/en/v1/stdlib/LinearAlgebra/#LinearAlge
 [specialized implementations](https://docs.julialang.org/en/v1/stdlib/LinearAlgebra/#Elementary-operations) for a
 [`SymTridiagonal`](https://docs.julialang.org/en/v1/stdlib/LinearAlgebra/#LinearAlgebra.SymTridiagonal) matrix type.
 
-# Similar generalizations of Lanczos have been considered in [2] and [3].
-#
-# 1. C. C. Paige, IMA J. Appl. Math., 373-381 (1972),
-# https://doi.org/10.1093%2Fimamat%2F10.3.373.
-# 2. H. A. van der Vorst, Math. Comp. 39, 559-561 (1982),
-# https://doi.org/10.1090/s0025-5718-1982-0669648-0
-# 3. M. Grüning, A. Marini, X. Gonze, Comput. Mater. Sci. 50, 2148-2156 (2011),
-# https://doi.org/10.1016/j.commatsci.2011.02.021.
+Similar generalizations of Lanczos have been considered in [2] and [3].
+
+1. C. C. Paige, IMA J. Appl. Math. 10, 373-381 (1972), [https://doi.org/10.1093/imamat/10.3.373](https://doi.org/10.1093/imamat/10.3.373).
+2. H. A. van der Vorst, Math. Comp. 39, 559-561 (1982), [https://doi.org/10.1090/s0025-5718-1982-0669648-0](https://doi.org/10.1090/s0025-5718-1982-0669648-0).
+3. M. Grüning, A. Marini, X. Gonze, Comput. Mater. Sci. 50, 2148-2156 (2011), [https://doi.org/10.1016/j.commatsci.2011.02.021](https://doi.org/10.1016/j.commatsci.2011.02.021).
 """
 function lanczos(niters, v, A, S = I; rng = Random.default_rng())
 
@@ -89,15 +86,15 @@ and [`eigmax`](https://docs.julialang.org/en/v1/stdlib/LinearAlgebra/#LinearAlge
 [specialized implementations](https://docs.julialang.org/en/v1/stdlib/LinearAlgebra/#Elementary-operations) for a
 [`SymTridiagonal`](https://docs.julialang.org/en/v1/stdlib/LinearAlgebra/#LinearAlgebra.SymTridiagonal) matrix type.
 
-Note that if `αs`, `βs` and `v` are all matrices, then each column of `v` is treated as a seperate vector, and a
+Note that if `αs`, `βs` and `v` are all matrices, then each column of `v` is treated as a separate vector, and a
 vector of [`SymTridiagonal`](https://docs.julialang.org/en/v1/stdlib/LinearAlgebra/#LinearAlgebra.SymTridiagonal)
-of length `size(v,2)` will be returned.
+matrices of length `size(v,2)` will be returned.
 
-# Similar generalizations of Lanczos have been considered in [2] and [3].
-#
-# 1. C. C. Paige, IMA J. Appl. Math., 373-381 (1972), https://doi.org/10.1093%2Fimamat%2F10.3.373.
-# 2. H. A. van der Vorst, Math. Comp. 39, 559-561 (1982), https://doi.org/10.1090/s0025-5718-1982-0669648-0
-# 3. M. Grüning, A. Marini, X. Gonze, Comput. Mater. Sci. 50, 2148-2156 (2011), https://doi.org/10.1016/j.commatsci.2011.02.021.
+Similar generalizations of Lanczos have been considered in [2] and [3].
+
+1. C. C. Paige, IMA J. Appl. Math. 10, 373-381 (1972), [https://doi.org/10.1093/imamat/10.3.373](https://doi.org/10.1093/imamat/10.3.373).
+2. H. A. van der Vorst, Math. Comp. 39, 559-561 (1982), [https://doi.org/10.1090/s0025-5718-1982-0669648-0](https://doi.org/10.1090/s0025-5718-1982-0669648-0).
+3. M. Grüning, A. Marini, X. Gonze, Comput. Mater. Sci. 50, 2148-2156 (2011), [https://doi.org/10.1016/j.commatsci.2011.02.021](https://doi.org/10.1016/j.commatsci.2011.02.021).
 """
 function lanczos!(
     αs::AbstractVector, βs::AbstractVector, v::AbstractVector,

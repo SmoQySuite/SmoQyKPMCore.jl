@@ -1,6 +1,6 @@
 # API
 
-Note that for many methods there are two verions, one that relies on taking
+Note that for many methods there are two versions, one that relies on taking
 an instance of the [`KPMExpansion`](@ref) type as an argument, and a lower
 level one that does not.
 

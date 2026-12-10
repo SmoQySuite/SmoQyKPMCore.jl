@@ -6,7 +6,7 @@ A type to represent the Chebyshev polynomial expansion used in the KPM algorithm
 # Fields
 - `M::Int`: Order of the Chebyshev polynomial expansion.
 - `bounds::NTuple{2,T}`: Bounds on eigenspectrum in the KPM algorithm.
-- `buf::Vector{T}`: The first `M` elements of this vector of the Chebyshev expansion coefficients.
+- `buf::Vector{T}`: The first `M` elements of this vector contain the Chebyshev expansion coefficients.
 - `r2rplan::Tfft`: Plan for performing DCT to efficiently calculate the Chebyshev expansion coefficients via Chebyshev-Gauss quadrature.
 """
 mutable struct KPMExpansion{T<:AbstractFloat, Tfft<:FFTW.r2rFFTWPlan}
@@ -21,9 +21,9 @@ end
     KPMExpansion(func::Function, bounds, M::Int, N::Int = 2*M)
 
 Initialize an instance of the [`KPMExpansion`](@ref) type to approximate the univariate function
-`func`, called as `func(x)`, with a order `M` Chebyshev polynomial expansion on the interval
-`bounds[1] < x bounds[2]`. Here, `N ≥ M` is the number of points at which `func` is evaluated
-on that specified interval, which are then used to calculate the expansion coeffiencents
+`func`, called as `func(x)`, with an order `M` Chebyshev polynomial expansion on the interval
+`bounds[1] < x < bounds[2]`. Here, `N ≥ M` is the number of points at which `func` is evaluated
+on that specified interval, which are then used to calculate the expansion coefficients
 via Chebyshev-Gauss quadrature.
 """
 function KPMExpansion(func::Function, bounds, M::Int, N::Int = 2*M)
@@ -38,7 +38,7 @@ function KPMExpansion(func::Function, bounds, M::Int, N::Int = 2*M)
     return kpm_expansion
 end
 
-# recompute the cofficients for an existing KPMExpansion
+# recompute the coefficients for an existing KPMExpansion
 function _kpm_coefs!(kpm_expansion::KPMExpansion, func::Function)
 
     coefs = @view kpm_expansion.buf[1:kpm_expansion.M]
@@ -101,8 +101,8 @@ end
     )
 
 In-place update the expansion order `M` for an instance of [`KPMExpansion`](@ref),
-recomputing the expansion coefficients. It is also possible to udpate the number of
-point `N` the function `func` is evaluated at to calculate the expansion coefficients.
+recomputing the expansion coefficients. It is also possible to update the number of
+points `N` the function `func` is evaluated at to calculate the expansion coefficients.
 """
 function kpm_update_order!(
     kpm_expansion::KPMExpansion, func::Function, M::Int, N::Int = 2*M
@@ -124,7 +124,7 @@ end
         tmp = similar(R, size(R)..., 3)
     ) where {T<:AbstractVecOrMat}
 
-If ``R`` is a vector, calculate and return the first ``kpm_expansion.M`` moments as
+If ``R`` is a vector, calculate and return the first `kpm_expansion.M` moments as
 ```math
 \mu_m = \langle R | T_m(A^\prime) | R \rangle
 ```
@@ -152,7 +152,7 @@ end
         tmp = similar(V, size(V)..., 3)
     ) where {T<:AbstractVecOrMat}
 
-If ``U`` and ``V`` are vector then calculate and return the first `kpm_expansion.M` moments
+If ``U`` and ``V`` are vectors then calculate and return the first `kpm_expansion.M` moments
 ```math
 \mu_m = \langle U | T_m(A^\prime) | V \rangle,
 ```
@@ -161,7 +161,7 @@ If ``U`` and ``V`` are matrices then calculate the moments as
 ```math
 \mu_m = \frac{1}{N} \sum_{n=1}^N \langle U_n | T_m(A^\prime) | V_n \rangle,
 ```
-where ``| U_n \rangle`` and  ``| V_n \rangle`` are are the n'th columns of each matrix.
+where ``| U_n \rangle`` and ``| V_n \rangle`` are the n'th columns of each matrix.
 """
 function kpm_moments(
     A, kpm_expansion::KPMExpansion, U::T, V::T,
@@ -208,7 +208,7 @@ end
         tmp = similar(V, size(V)..., 3)
     ) where {T<:AbstractVecOrMat}
 
-If ``U`` and ``V`` are vector then calculate and return the first ``M`` moments
+If ``U`` and ``V`` are vectors then calculate and return the first ``M`` moments
 ```math
 \mu_m = \langle U | T_m(A^\prime) | V \rangle,
 ```
@@ -217,7 +217,7 @@ If ``U`` and ``V`` are matrices then calculate the moments as
 ```math
 \mu_m = \frac{1}{N} \sum_{n=1}^N \langle U_n | T_m(A^\prime) | V_n \rangle,
 ```
-where ``| U_n \rangle`` and  ``| V_n \rangle`` are are the n'th columns of each matrix.
+where ``| U_n \rangle`` and ``| V_n \rangle`` are the n'th columns of each matrix.
 """
 function kpm_moments!(
     μ::AbstractVector, A, kpm_expansion::KPMExpansion, U::T, V::T,
@@ -265,7 +265,7 @@ S & = \langle R | F(A) | R \rangle \\
   & = \sum_{m=1}^M \langle R | c_m T_m(A^\prime) | R \rangle
 \end{align*},
 ```
-where ``A^\prime`` is the scaled version of ``A`` using the `bounds`.
+where ``A^\prime`` is the scaled version of ``A`` using the `kpm_expansion.bounds`.
 If ``R`` is a matrix, then calculate
 ```math
 \begin{align*}
@@ -300,7 +300,7 @@ S & = \langle U | F(A) | V \rangle \\
   & = \sum_{m=1}^M \langle U | c_m T_m(A^\prime) | V \rangle
 \end{align*},
 ```
-where ``A^\prime`` is the scaled version of ``A`` using the `bounds`.
+where ``A^\prime`` is the scaled version of ``A`` using the `kpm_expansion.bounds`.
 If ``U`` and ``V`` are matrices, then calculate
 ```math
 \begin{align*}
@@ -392,9 +392,8 @@ end
 @doc raw"""
     kpm_eval(x::T, kpm_expansion::KPMExpansion{T}) where {T<:AbstractFloat}
 
-Evaluate ``F(x)`` where ``x`` is real number in the interval `bounds[1] < x < bound[2]`,
-and the function ``F(\bullet)`` is represented by a Chebyshev expansion with coefficients given
-by the vector `coefs`.
+Evaluate ``F(x)`` where ``x`` is a real number in the interval `kpm_expansion.bounds[1] < x < kpm_expansion.bounds[2]`,
+and the function ``F(\bullet)`` is represented by the Chebyshev expansion `kpm_expansion`.
 """
 function kpm_eval(x::T, kpm_expansion::KPMExpansion{T}) where {T<:AbstractFloat}
 
@@ -408,8 +407,8 @@ end
 @doc raw"""
     kpm_eval(A::AbstractMatrix{T}, kpm_expansion::KPMExpansion{T}) where {T<:AbstractFloat}
 
-Evaluate and return the matrix ``F(A),`` where ``A`` is an operator with strictly real eigenvalues
-and the function ``F(\bullet)`` is represented by a Chebyshev expansion with coefficients given by the vector `coefs`.
+Evaluate and return the matrix ``F(A)``, where ``A`` is an operator with strictly real eigenvalues
+and the function ``F(\bullet)`` is represented by the Chebyshev expansion `kpm_expansion`.
 The result is always returned as a dense `Matrix`, regardless of the type of `A`.
 """
 function kpm_eval(A::AbstractMatrix{T}, kpm_expansion::KPMExpansion{T}) where {T<:AbstractFloat}
@@ -427,7 +426,7 @@ end
     )
 
 Evaluate and write the matrix ``F(A)`` to `F`, where ``A`` is an operator with strictly real eigenvalues
-and the function ``F(\bullet)`` is represented by a Chebyshev expansion with coefficients given by the vector `coefs`.
+and the function ``F(\bullet)`` is represented by the Chebyshev expansion `kpm_expansion`.
 Lastly, the array `tmp` is used to avoid dynamic memory allocations.
 """
 function kpm_eval!(

@@ -23,9 +23,9 @@ end
         r2rplan = FFTW.plan_r2r!(buf, FFTW.REDFT10)
     ) where {T<:AbstractFloat}
 
-Calculate and record the Chebyshev polynomial expansion coefficients to order `M` in the vector `ceofs`
-for the function `func` on the interval `(bounds[1], bounds[2])`. Let `length(buf)` be the number of evenly
-spaced points on the interval for which `func` is evaluated when performing Chebyshev-Gauss
+Calculate and record the first `M = length(coefs)` Chebyshev polynomial expansion coefficients in the vector `coefs`
+for the function `func` on the interval `(bounds[1], bounds[2])`. Here `length(buf)` is the number of
+Chebyshev nodes on the interval at which `func` is evaluated when performing Chebyshev-Gauss
 quadrature to compute the Chebyshev polynomial expansion coefficients.
 """
 function kpm_coefs!(
@@ -87,7 +87,7 @@ end
         tmp = similar(V, size(V)..., 3)
     ) where {T<:AbstractVecOrMat}
 
-If ``U`` and ``V`` are vector then calculate and return the first ``M`` moments
+If ``U`` and ``V`` are vectors then calculate and return the first ``M`` moments
 ```math
 \mu_m = \langle U | T_m(A^\prime) | V \rangle,
 ```
@@ -96,7 +96,7 @@ If ``U`` and ``V`` are matrices then calculate the moments as
 ```math
 \mu_m = \frac{1}{N} \sum_{n=1}^N \langle U_n | T_m(A^\prime) | V_n \rangle,
 ```
-where ``| U_n \rangle`` and  ``| V_n \rangle`` are are the n'th columns of each matrix.
+where ``| U_n \rangle`` and ``| V_n \rangle`` are the n'th columns of each matrix.
 """
 function kpm_moments(
     M::Int, A, bounds, U::T, V::T,
@@ -138,7 +138,7 @@ function kpm_moments!(
     N = length(μ)
     # number of iterations, each of which computes up to two moments
     Nₙ = cld(N, 2)
-    # number of random vector
+    # number of random vectors
     Nᵣᵥ = size(R, 2)
     # calculate rescaling coefficients
     a, b = _rescaling_coefficients(bounds)
@@ -173,7 +173,7 @@ end
         tmp = similar(V, size(V)..., 3)
     ) where {T<:AbstractVecOrMat}
 
-If ``U`` and ``V`` are vector then calculate and return the first ``M`` moments
+If ``U`` and ``V`` are vectors then calculate and return the first ``M`` moments
 ```math
 \mu_m = \langle U | T_m(A^\prime) | V \rangle,
 ```
@@ -182,7 +182,7 @@ If ``U`` and ``V`` are matrices then calculate the moments as
 ```math
 \mu_m = \frac{1}{N} \sum_{n=1}^N \langle U_n | T_m(A^\prime) | V_n \rangle,
 ```
-where ``| U_n \rangle`` and  ``| V_n \rangle`` are are the n'th columns of each matrix.
+where ``| U_n \rangle`` and ``| V_n \rangle`` are the n'th columns of each matrix.
 """
 function kpm_moments!(
     μ::AbstractVector, A, bounds, U::T, V::T,
@@ -197,7 +197,7 @@ function kpm_moments!(
     a, b = _rescaling_coefficients(λmin, λmax)
     # order of expansion
     N = length(μ)
-    # number of random vector
+    # number of random vectors
     Nᵣᵥ = size(U, 2)
     # αₘ₋₂ = T₀(A′)⋅V = V
     copyto!(αₘ₋₂, V)
@@ -293,7 +293,7 @@ end
         ϵ::AbstractVector{T},
         μ::AbstractVector{T},
         W::T,
-        r2rplan = FFTW.plan_r2r!(ρ, FFTW.REDFT01),
+        r2rplan = FFTW.plan_r2r!(ρ, FFTW.REDFT01)
     ) where {T<:AbstractFloat}
 
 Given the KPM moments ``\mu``, calculate the spectral density ``\rho(\epsilon)``
@@ -306,7 +306,7 @@ function kpm_density!(
     ϵ::AbstractVector{T},
     μ::AbstractVector{T},
     W::T,
-    r2rplan = FFTW.plan_r2r!(ρ, FFTW.REDFT01),
+    r2rplan = FFTW.plan_r2r!(ρ, FFTW.REDFT01)
 ) where {T<:AbstractFloat}
 
     kpm_density!(ρ, ϵ, μ, (-W/2, W/2), r2rplan)
@@ -367,13 +367,13 @@ function kpm_dot(
     N = length(coefs)
     # number of iterations, each of which accounts for up to two terms
     Nₙ = cld(N, 2)
-    # number of random vector
+    # number of random vectors
     Nᵣᵥ = size(R, 2)
     # initialize S = 0
     S = zero(eltype(R))
     # calculate rescaling coefficients
     a, b = _rescaling_coefficients(bounds)
-    # α₁ = v
+    # α₁ = R
     copyto!(αₘ₋₂, R)
     # α₂ = A′⋅α₁ where A′ is scaled A
     _scaled_matrix_multiply!(αₘ₋₁, A, αₘ₋₂, a, b)
@@ -433,7 +433,7 @@ function kpm_dot(
     a, b = _rescaling_coefficients(λmin, λmax)
     # order of expansion
     N = length(coefs)
-    # number of random vector
+    # number of random vectors
     Nᵣᵥ = size(U, 2)
     # αₘ₋₂ = T₀(A′)⋅V = V
     copyto!(αₘ₋₂, V)
@@ -485,7 +485,7 @@ Here `A` is either a function that can be called as `A(u,v)` to evaluate
 ``u = A\cdot v``, modifying `u` in-place, or is a type for which the operation `mul!(u, A, v)` is defined.
 The vector `coefs` contains Chebyshev expansion coefficients to approximate ``F(A)``, where the eigenspectrum
 of ``A`` is contained in the interval `(bounds[1], bounds[2])` specified by the `bounds` argument.
-The vector `v` is vector getting multiplied by the Chebyshev expansion for ``F(A)``.
+The vector `v` is the vector getting multiplied by the Chebyshev expansion for ``F(A)``.
 Lastly, `tmp` is an array used to avoid dynamic memory allocations.
 """
 function kpm_mul!(
@@ -532,7 +532,7 @@ Here `A` is either a function that can be called as `A(u,v)` to evaluate
 ``u = A\cdot v``, modifying `u` in-place, or is a type for which the operation `mul!(u, A, v)` is defined.
 The vector `coefs` contains Chebyshev expansion coefficients to approximate ``F(A)``, where the eigenspectrum
 of ``A`` is contained in the interval `(bounds[1], bounds[2])` specified by the `bounds` argument.
-The vector `v` is vector getting multiplied by the Chebyshev expansion for ``F(A)``.
+The vector `v` is the vector getting multiplied by the Chebyshev expansion for ``F(A)``.
 Lastly, `tmp` is an array used to avoid dynamic memory allocations.
 
 !!! note
@@ -553,7 +553,7 @@ end
 @doc raw"""
     kpm_eval(x::AbstractFloat, coefs, bounds)
 
-Evaluate ``F(x)`` where ``x`` is real number in the interval `bounds[1] < x < bound[2]`,
+Evaluate ``F(x)`` where ``x`` is a real number in the interval `bounds[1] < x < bounds[2]`,
 and the function ``F(\bullet)`` is represented by a Chebyshev expansion with coefficients given
 by the vector `coefs`.
 """
@@ -588,7 +588,7 @@ end
 @doc raw"""
     kpm_eval(A::AbstractMatrix, coefs, bounds)
 
-Evaluate and return the matrix ``F(A),`` where ``A`` is an operator with strictly real eigenvalues that
+Evaluate and return the matrix ``F(A)``, where ``A`` is an operator with strictly real eigenvalues that
 fall in the interval `(bounds[1], bounds[2])` specified by the `bounds` argument, and the function
 ``F(\bullet)`` is represented by a Chebyshev expansion with coefficients given by the vector `coefs`.
 The result is always returned as a dense `Matrix`, regardless of the type of `A`.
