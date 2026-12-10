@@ -488,8 +488,20 @@ nothing #hide
 ````
 
 For a 1D chain the exact result is ``\mathcal{N}(\epsilon) = 1/(\pi\sqrt{4t^2 - \epsilon^2})`` for ``|\epsilon| < 2t``,
-which takes the value ``1/(2\pi t) \approx 0.159`` at ``\epsilon = 0``. Having approximated the density of states,
-let us now plot it.
+which takes the value ``1/(2\pi t) \approx 0.159`` at ``\epsilon = 0``. This result holds in the thermodynamic limit
+``L \to \infty``, and is already an excellent approximation for ``L = 10^4``. Let us evaluate it on a fine grid
+of energies, excluding the band edges where it diverges, so that we can compare it with the two KPM approximations.
+
+````@example usage
+# Exact density of states per site in the thermodynamic limit.
+dos_exact(ϵ, t) = 1 / (π * sqrt(4t^2 - ϵ^2))
+
+# Energy grid strictly inside the band.
+ϵ_exact = range(start = -2t, stop = 2t, length = 2001)[2:end-1]
+````
+
+Having approximated the density of states, let us now plot it, with the exact result drawn as a thick
+background curve.
 
 ````@example usage
 fig = Figure(
@@ -505,6 +517,15 @@ ax = Axis(
     xticks = range(start = bounds[1], stop = bounds[2], length = 5),
     xlabelsize = 30, ylabelsize = 30,
     xticklabelsize = 24, yticklabelsize = 24,
+)
+
+lines!(
+    ϵ_exact, dos_exact.(ϵ_exact, t),
+    linewidth = 8.0,
+    alpha = 1.0,
+    color = :dodgerblue,
+    linestyle = :solid,
+    label = "Exact"
 )
 
 lines!(
