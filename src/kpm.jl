@@ -160,12 +160,8 @@ function kpm_moments!(
         end
         # the next Chebyshev vector is not needed after the last iteration
         n == Nₙ && break
-        # αₘ′ = (a⋅A + b⋅I)⋅αₘ₋₁
-        _scaled_matrix_multiply!(αₘ, A, αₘ₋₁, a, b)
-        # αₘ = (2-δₘ₋₂)⋅αₘ′ - αₘ₋₂
-        axpby!(-1, αₘ₋₂, 2, αₘ)
-        # rename αₘ, αₘ₋₁, αₘ₋₂ = αₘ₋₂, αₘ, αₘ₋₁
-        αₘ, αₘ₋₁, αₘ₋₂ = αₘ₋₂, αₘ, αₘ₋₁
+        # advance recurrence, after which αₘ₋₁ holds the next Chebyshev vector
+        αₘ, αₘ₋₁, αₘ₋₂ = _chebyshev_step!(αₘ, αₘ₋₁, αₘ₋₂, A, a, b)
     end
 
     return nothing
@@ -199,24 +195,25 @@ function kpm_moments!(
 
     λmin, λmax = bounds
     a, b = _rescaling_coefficients(λmin, λmax)
+    # order of expansion
+    N = length(μ)
     # number of random vector
     Nᵣᵥ = size(U, 2)
-    # αₘ₋₂ = -V
-    @. αₘ₋₂ = -V
-    # αₘ₋₁ = 0
-    fill!(αₘ₋₁, 0)
-    # αₘ = 0
-    fill!(αₘ, 0)
-    # iterate of order of expansion n = 1,...,N
-    for n in eachindex(μ)
-        # αₘ′ = (a⋅A + b⋅I)⋅αₘ₋₁
-        _scaled_matrix_multiply!(αₘ, A, αₘ₋₁, a, b)
-        # αₘ = (2-δₘ₋₂)⋅αₘ′ - αₘ₋₂
-        axpby!(-1, αₘ₋₂, 2 - isone(n-1), αₘ)
-        # μₘ = Uᵀ⋅αₘ
-        μ[n] = dot(U, αₘ)/Nᵣᵥ
-        # rename αₘ, αₘ₋₁, αₘ₋₂ = αₘ₋₂, αₘ, αₘ₋₁
-        αₘ, αₘ₋₁, αₘ₋₂ = αₘ₋₂, αₘ, αₘ₋₁
+    # αₘ₋₂ = T₀(A′)⋅V = V
+    copyto!(αₘ₋₂, V)
+    # μ₁ = Uᵀ⋅T₀(A′)⋅V
+    μ[1] = dot(U, αₘ₋₂)/Nᵣᵥ
+    N == 1 && return nothing
+    # αₘ₋₁ = T₁(A′)⋅V = A′⋅V
+    _scaled_matrix_multiply!(αₘ₋₁, A, αₘ₋₂, a, b)
+    # μ₂ = Uᵀ⋅T₁(A′)⋅V
+    μ[2] = dot(U, αₘ₋₁)/Nᵣᵥ
+    # iterate over remaining orders of expansion n = 3,...,N
+    for n in 3:N
+        # advance recurrence, after which αₘ₋₁ holds the next Chebyshev vector
+        αₘ, αₘ₋₁, αₘ₋₂ = _chebyshev_step!(αₘ, αₘ₋₁, αₘ₋₂, A, a, b)
+        # μₘ = Uᵀ⋅Tₘ(A′)⋅V
+        μ[n] = dot(U, αₘ₋₁)/Nᵣᵥ
     end
 
     return nothing
@@ -394,12 +391,8 @@ function kpm_dot(
         end
         # the next Chebyshev vector is not needed after the last iteration
         n == Nₙ && break
-        # αₘ′ = (a⋅A + b⋅I)⋅αₘ₋₁
-        _scaled_matrix_multiply!(αₘ, A, αₘ₋₁, a, b)
-        # αₘ = 2⋅αₘ′ - αₘ₋₂ = 2⋅(a⋅A + b⋅I)⋅αₘ₋₁ - αₘ₋₂
-        axpby!(-1, αₘ₋₂, 2, αₘ)
-        # rename αₘ, αₘ₋₁, αₘ₋₂ = αₘ₋₂, αₘ, αₘ₋₁
-        αₘ, αₘ₋₁, αₘ₋₂ = αₘ₋₂, αₘ, αₘ₋₁
+        # advance recurrence, after which αₘ₋₁ holds the next Chebyshev vector
+        αₘ, αₘ₋₁, αₘ₋₂ = _chebyshev_step!(αₘ, αₘ₋₁, αₘ₋₂, A, a, b)
     end
 
     return S
@@ -438,24 +431,25 @@ function kpm_dot(
     αₘ₋₂ = selectdim(tmp, ndims(tmp), 3)
     λmin, λmax = bounds
     a, b = _rescaling_coefficients(λmin, λmax)
-    # initialize S = 0
-    S = zero(eltype(V))
-    # αₘ₋₂ = -V
-    @. αₘ₋₂ = -V
-    # αₘ₋₁ = 0
-    fill!(αₘ₋₁, 0)
-    # αₘ = 0
-    fill!(αₘ, 0)
-    # iterate of order of expansion n = 1,...,N
-    for (n,cₘ) in enumerate(coefs)
-        # αₘ′ = (a⋅A + b⋅I)⋅αₘ₋₁
-        _scaled_matrix_multiply!(αₘ, A, αₘ₋₁, a, b)
-        # αₘ = (2-δₘ₋₂)⋅αₘ′ - αₘ₋₂
-        axpby!(-1, αₘ₋₂, 2 - isone(n-1), αₘ)
-        # S = S + cₘ⋅⟨U|αₘ⟩
-        S += cₘ * dot(U, αₘ) / size(U, 2)
-        # αₘ, αₘ₋₁, αₘ₋₂ = αₘ₋₂, αₘ, αₘ₋₁
-        αₘ, αₘ₋₁, αₘ₋₂ = αₘ₋₂, αₘ, αₘ₋₁
+    # order of expansion
+    N = length(coefs)
+    # number of random vector
+    Nᵣᵥ = size(U, 2)
+    # αₘ₋₂ = T₀(A′)⋅V = V
+    copyto!(αₘ₋₂, V)
+    # S = c₁⋅⟨U|T₀(A′)|V⟩
+    S = coefs[1] * dot(U, αₘ₋₂) / Nᵣᵥ
+    N == 1 && return S
+    # αₘ₋₁ = T₁(A′)⋅V = A′⋅V
+    _scaled_matrix_multiply!(αₘ₋₁, A, αₘ₋₂, a, b)
+    # S = S + c₂⋅⟨U|T₁(A′)|V⟩
+    S += coefs[2] * dot(U, αₘ₋₁) / Nᵣᵥ
+    # iterate over remaining orders of expansion n = 3,...,N
+    for n in 3:N
+        # advance recurrence, after which αₘ₋₁ holds the next Chebyshev vector
+        αₘ, αₘ₋₁, αₘ₋₂ = _chebyshev_step!(αₘ, αₘ₋₁, αₘ₋₂, A, a, b)
+        # S = S + cₘ⋅⟨U|Tₘ(A′)|V⟩
+        S += coefs[n] * dot(U, αₘ₋₁) / Nᵣᵥ
     end
 
     return S
@@ -504,24 +498,23 @@ function kpm_mul!(
     αₘ₋₂ = selectdim(tmp, ndims(tmp), 3)
     λmin, λmax = bounds
     a, b = _rescaling_coefficients(λmin, λmax)
-    # αₘ₋₂ = -v
-    @. αₘ₋₂ = -v
-    # αₘ₋₁ = 0
-    fill!(αₘ₋₁, 0)
-    # αₘ = 0
-    fill!(αₘ, 0)
-    # initialize v′ = 0.0
-    fill!(v′, 0)
-    # iterate of order of expansion n = 1,...,N
-    for (n,cₘ) in enumerate(coefs)
-        # αₘ′ = (a⋅A + b⋅I)⋅αₘ₋₁
-        _scaled_matrix_multiply!(αₘ, A, αₘ₋₁, a, b)
-        # αₘ = (2-δₘ₋₂)⋅αₘ′ - αₘ₋₂
-        axpby!(-1, αₘ₋₂, 2 - isone(n-1), αₘ)
-        # v′ = v′ + cₘ⋅αₘ
-        axpy!(cₘ, αₘ, v′)
-        # αₘ, αₘ₋₁, αₘ₋₂ = αₘ₋₂, αₘ, αₘ₋₁
-        αₘ, αₘ₋₁, αₘ₋₂ = αₘ₋₂, αₘ, αₘ₋₁
+    # order of expansion
+    N = length(coefs)
+    # αₘ₋₂ = T₀(A′)⋅v = v, copied first so that v′ and v may alias
+    copyto!(αₘ₋₂, v)
+    # v′ = c₁⋅T₀(A′)⋅v
+    @. v′ = coefs[1] * αₘ₋₂
+    N == 1 && return nothing
+    # αₘ₋₁ = T₁(A′)⋅v = A′⋅v
+    _scaled_matrix_multiply!(αₘ₋₁, A, αₘ₋₂, a, b)
+    # v′ = v′ + c₂⋅T₁(A′)⋅v
+    axpy!(coefs[2], αₘ₋₁, v′)
+    # iterate over remaining orders of expansion n = 3,...,N
+    for n in 3:N
+        # advance recurrence, after which αₘ₋₁ holds the next Chebyshev vector
+        αₘ, αₘ₋₁, αₘ₋₂ = _chebyshev_step!(αₘ, αₘ₋₁, αₘ₋₂, A, a, b)
+        # v′ = v′ + cₘ⋅Tₘ(A′)⋅v
+        axpy!(coefs[n], αₘ₋₁, v′)
     end
 
     return nothing
@@ -685,6 +678,34 @@ function _scaled_matrix_multiply!(y, A, x, a, b)
     axpby!(b, x, a, y)
 
     return nothing
+end
+
+# Advance the Chebyshev recurrence by one step, computing Tₘ(A′)⋅v = 2⋅A′⋅αₘ₋₁ - αₘ₋₂,
+# where αₘ₋₁ = Tₘ₋₁(A′)⋅v, αₘ₋₂ = Tₘ₋₂(A′)⋅v, A′ = a⋅A + b⋅I is the scaled version of A,
+# and αₘ is a free buffer. Returns the three buffers renamed as (αₘ, αₘ₋₁, αₘ₋₂) for the
+# next step, such that the returned αₘ₋₁ holds Tₘ(A′)⋅v and the returned αₘ is free.
+# For an AbstractMatrix the five-argument mul! is used to compute the result in-place in
+# αₘ₋₂, requiring two passes over the vectors instead of three. Otherwise A only needs to
+# support the three-argument mul!(y, A, x), or be callable as A(y, x), and the result is
+# written to the free buffer αₘ.
+function _chebyshev_step!(αₘ, αₘ₋₁, αₘ₋₂, A::AbstractMatrix, a, b)
+
+    # αₘ₋₂ = 2a⋅A⋅αₘ₋₁ - αₘ₋₂
+    mul!(αₘ₋₂, A, αₘ₋₁, 2a, -1)
+    # αₘ₋₂ = αₘ₋₂ + 2b⋅αₘ₋₁ = 2⋅(a⋅A + b)⋅αₘ₋₁ - αₘ₋₂
+    axpy!(2b, αₘ₋₁, αₘ₋₂)
+
+    return αₘ, αₘ₋₂, αₘ₋₁
+end
+
+function _chebyshev_step!(αₘ, αₘ₋₁, αₘ₋₂, A, a, b)
+
+    # αₘ = A′⋅αₘ₋₁
+    _scaled_matrix_multiply!(αₘ, A, αₘ₋₁, a, b)
+    # αₘ = 2⋅αₘ - αₘ₋₂
+    axpby!(-1, αₘ₋₂, 2, αₘ)
+
+    return αₘ₋₂, αₘ, αₘ₋₁
 end
 
 # evaluate y = A⋅x, modifying y in-place
