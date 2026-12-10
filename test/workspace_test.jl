@@ -25,4 +25,9 @@
     R = [cos(0.3*i*n) for i in 1:8, n in 1:3]
     @test kpm_dot(A, kpm_expansion, R) ≈ kpm_dot(A, kpm_expansion, R, zeros(8, 3, 3))
     @test kpm_mul(A, kpm_expansion, R) ≈ kpm_mul(A, kpm_expansion.buf[1:10], bounds, R, zeros(8, 3, 3))
+
+    # kpm_mul with a KPMExpansion accepts and uses an explicitly passed workspace
+    tmp = zeros(8, 3, 3)
+    @test kpm_mul(A, kpm_expansion, R, tmp) ≈ kpm_mul(A, kpm_expansion, R)
+    @test !iszero(tmp)
 end

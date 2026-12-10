@@ -324,15 +324,21 @@ end
 
 
 @doc raw"""
-    kpm_mul(A, kpm_expansion::KPMExpansion, v::T) where {T<:AbstractVecOrMat}
+    kpm_mul(
+        A, kpm_expansion::KPMExpansion, v::T,
+        tmp = similar(v, size(v)..., 3)
+    ) where {T<:AbstractVecOrMat}
 
 Evaluate and return the vector ``v^\prime = F(A) \cdot v`` where ``F(A)`` is represented by the Chebyshev expansion.
 For more information refer to [`kpm_mul!`](@ref).
 """
-function kpm_mul(A, kpm_expansion::KPMExpansion, v::T) where {T<:AbstractVecOrMat}
+function kpm_mul(
+    A, kpm_expansion::KPMExpansion, v::T,
+    tmp = _zeros_like(v, size(v)..., 3)
+) where {T<:AbstractVecOrMat}
 
     v′ = similar(v)
-    kpm_mul!(v′, A, kpm_expansion, v)
+    kpm_mul!(v′, A, kpm_expansion, v, tmp)
 
     return v′
 end
