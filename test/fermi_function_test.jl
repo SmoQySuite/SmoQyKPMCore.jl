@@ -79,6 +79,14 @@
     μ2 = kpm_moments(M, E, bounds, R)
     @test μ1 ≈ μ2
 
+    # test in-place moment calculations using KPMExpansion are consistent
+    μ3 = zeros(M)
+    kpm_moments!(μ3, E, kpm_expansion, R)
+    @test μ3 ≈ μ2
+    μ4 = zeros(M)
+    kpm_moments!(μ4, E, kpm_expansion, R, R)
+    @test μ4 ≈ μ1
+
     # new expansion order
     M = 100
 

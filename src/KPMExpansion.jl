@@ -196,7 +196,7 @@ function kpm_moments!(
     tmp = zeros(eltype(R), size(R)..., 3)
 ) where {T<:AbstractVecOrMat}
 
-    @assert length(kpm_expansion) == kpm_expansion.M
+    @assert length(μ) == kpm_expansion.M
     kpm_moments!(μ, A, kpm_expansion.bounds, R, tmp)
 
     return nothing
@@ -404,10 +404,11 @@ end
 
 Evaluate and return the matrix ``F(A),`` where ``A`` is an operator with strictly real eigenvalues
 and the function ``F(\bullet)`` is represented by a Chebyshev expansion with coefficients given by the vector `coefs`.
+The result is always returned as a dense `Matrix`, regardless of the type of `A`.
 """
 function kpm_eval(A::AbstractMatrix{T}, kpm_expansion::KPMExpansion{T}) where {T<:AbstractFloat}
 
-    F = similar(A)
+    F = Matrix{T}(undef, size(A))
     kpm_eval!(F, A, kpm_expansion)
 
     return F

@@ -19,9 +19,10 @@
 # https://doi.org/10.1016/j.commatsci.2011.02.021.
 
 @doc raw"""
-    lanczos(niters, v, A, S = I, rng = Random.default_rng())
+    lanczos(niters, v, A, S = I; rng = Random.default_rng())
 
 Use `niters` Lanczos iterations to find a truncated tridiagonal representation of ``A\cdot S``, up to similarity transformation.
+The starting vector `v` is not modified. If `v` is zero, a random starting vector generated with `rng` is used instead.
 Here, ``A`` is any Hermitian matrix, while ``S`` is both Hermitian and positive definite.
 Traditional Lanczos uses the identity matrix, ``S = I``.
 The extension to non-identity matrices ``S`` is as follows:
@@ -49,7 +50,7 @@ function lanczos(niters, v, A, S = I; rng = Random.default_rng())
     αs = zeros(real(eltype(v)), niters, size(v)[2:end]...)
     βs = zeros(real(eltype(v)), niters-1, size(v)[2:end]...)
 
-    symtridiag = lanczos!(αs, βs, v, A, S; rng = rng)
+    symtridiag = lanczos!(αs, βs, copy(v), A, S; rng = rng)
 
     return symtridiag
 end
@@ -78,6 +79,10 @@ The implementation below follows Wikipedia, and is the most stable of the four v
 This implementation introduces additional vector storage so that each Lanczos iteration requires only one matrix-vector multiplication for ``A`` and ``S``, respectively.
 
 The number of Lanczos iterations performed equals `niters = length(αs)`, and `niters - 1 == length(βs)`.
+
+Note that `v` is used as the starting vector and is overwritten. If `v` is zero on input, it is first filled with
+random values using `rng`. On output `v` contains the final Lanczos vector, not the (normalized) starting vector.
+Use [`lanczos`](@ref) to leave `v` unmodified.
 This function returns a [`SymTridiagonal`](https://docs.julialang.org/en/v1/stdlib/LinearAlgebra/#LinearAlgebra.SymTridiagonal) matrix
 based on the contents of the vectors `αs` and `βs`. Note that the [`eigmin`](https://docs.julialang.org/en/v1/stdlib/LinearAlgebra/#LinearAlgebra.eigmin)
 and [`eigmax`](https://docs.julialang.org/en/v1/stdlib/LinearAlgebra/#LinearAlgebra.eigmax) routines have
@@ -156,11 +161,11 @@ function lanczos!(
     end
 
     _matrix_multiply!(Sv, S, v)
-    β0 = @view βs[1,:]
-    _vdot!(β0, v, Sv)
-    @. β0 = sqrt(β0)
-    @. v /= β0'
-    @. Sv /= β0'
+    for (vn, Svn) in zip(eachcol(v), eachcol(Sv))
+        c = sqrt(_rdot(vn, Svn))
+        vn  ./= c
+        Svn ./= c
+    end
 
     _matrix_multiply!(w, A, Sv)
     α1 = @view αs[1,:]

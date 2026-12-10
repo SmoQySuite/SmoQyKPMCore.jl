@@ -139,7 +139,7 @@ function kpm_moments!(
     N = length(μ)
     # number of random vector
     Nᵣᵥ = size(R, 2)
-    # calulate rescaling coefficients
+    # calculate rescaling coefficients
     a, b = _rescaling_coefficients(bounds)
     # α₁ = R
     copyto!(αₘ₋₂, R)
@@ -250,7 +250,16 @@ end
 
 Given the KPM moments ``\mu``, calculate the spectral density ``\rho(\epsilon)``
 and corresponding energies ``\epsilon`` where it is evaluated. Here `bounds`
-is bounds the eigenspecturm, such that the bandwidth is given by `W = bounds[2] - bounds[1]`.
+bounds the eigenspectrum, `(bounds[1], bounds[2])`.
+
+The density is evaluated at the `N = length(ρ)` Chebyshev nodes ``x_k = \cos(\pi (k - 1/2)/N)``,
+mapped to the energies ``\epsilon_k = x_k W/2 + (\lambda_{\rm min} + \lambda_{\rm max})/2``
+where ``W = \lambda_{\rm max} - \lambda_{\rm min}``, such that
+```math
+\rho(\epsilon_k) = \frac{2}{W} \frac{1}{\pi \sqrt{1 - x_k^2}} \left[ \mu_0 + 2 \sum_{m=1}^{M-1} \mu_m T_m(x_k) \right].
+```
+The density is normalized such that ``\int \rho(\epsilon) \, d\epsilon = \mu_0``.
+Note that the energies ``\epsilon_k`` are returned in descending order.
 """
 function kpm_density!(
     ρ::AbstractVector{T},
@@ -260,8 +269,18 @@ function kpm_density!(
     r2rplan = FFTW.plan_r2r!(ρ, FFTW.REDFT01)
 ) where {T<:AbstractFloat}
 
-    W = bounds[2] - bounds[1]
-    kpm_density!(ρ, ϵ, μ, W, r2rplan)
+    @assert length(ρ) == length(ϵ)
+    @assert length(ρ) ≥ length(μ)
+    λmin, λmax = bounds
+    W = λmax - λmin
+    c = (λmax + λmin)/2
+    N = length(ρ)
+    fill!(ρ, 0)
+    copyto!(ρ, μ)
+    mul!(ρ, r2rplan, ρ)
+    @. ϵ  = cos(π*((1:N)-0.5)/N)
+    @. ρ *= (2/W) / (π*sqrt(1-ϵ^2))
+    @. ϵ  = ϵ*(W/2) + c
 
     return nothing
 end
@@ -277,7 +296,8 @@ end
 
 Given the KPM moments ``\mu``, calculate the spectral density ``\rho(\epsilon)``
 and corresponding energies ``\epsilon`` where it is evaluated.
-Here ``W`` is the spectral bandwidth.
+Here ``W`` is the spectral bandwidth, and the spectrum is assumed to be centered
+on zero, i.e. this is equivalent to passing `bounds = (-W/2, W/2)`.
 """
 function kpm_density!(
     ρ::AbstractVector{T},
@@ -287,14 +307,7 @@ function kpm_density!(
     r2rplan = FFTW.plan_r2r!(ρ, FFTW.REDFT01),
 ) where {T<:AbstractFloat}
 
-    fill!(ρ, 0.0)
-    fill!(ϵ, 0.0)
-    copyto!(ρ, μ)
-    mul!(ρ, r2rplan, ρ)
-    N = length(ρ)
-    @. ϵ  = cos(π*((1:N)-0.5)/N)
-    @. ρ *= inv(π*sqrt(1-ϵ^2)) / (sqrt(2π)*N*W/2)
-    @. ϵ *= (W/2)
+    kpm_density!(ρ, ϵ, μ, (-W/2, W/2), r2rplan)
 
     return nothing
 end
@@ -567,10 +580,11 @@ end
 Evaluate and return the matrix ``F(A),`` where ``A`` is an operator with strictly real eigenvalues that
 fall in the interval `(bounds[1], bounds[2])` specified by the `bounds` argument, and the function
 ``F(\bullet)`` is represented by a Chebyshev expansion with coefficients given by the vector `coefs`.
+The result is always returned as a dense `Matrix`, regardless of the type of `A`.
 """
 function kpm_eval(A::AbstractMatrix, coefs, bounds)
 
-    F = similar(A)
+    F = Matrix{promote_type(eltype(A), eltype(coefs))}(undef, size(A))
     kpm_eval!(
         F, A, coefs, bounds
     )
@@ -604,13 +618,18 @@ end
     apply_jackson_kernel!(coefs)
 
 Modify the Chebyshev expansion coefficients by applying the Jackson kernel to them.
+For ``M`` = `length(coefs)` coefficients, the ``m``'th coefficient (``m = 0, \dots, M-1``)
+is multiplied by
+```math
+g_m = \frac{(M - m + 1) \cos\left(\frac{\pi m}{M+1}\right) + \sin\left(\frac{\pi m}{M+1}\right) \cot\left(\frac{\pi}{M+1}\right)}{M+1}.
+```
 """
 function apply_jackson_kernel!(coefs)
 
-    Mp = lastindex(coefs)
-    for i in eachindex(coefs)
-        m = i-1
-        coefs[i] *= (1/Mp)*((Mp-m)cos(m*π/Mp) + sin(m*π/Mp)/tan(π/Mp))
+    Mp = length(coefs) + 1
+    for (m, i) in enumerate(eachindex(coefs))
+        m -= 1
+        coefs[i] *= ((Mp-m)*cos(m*π/Mp) + sin(m*π/Mp)/tan(π/Mp))/Mp
     end
 
     return nothing
