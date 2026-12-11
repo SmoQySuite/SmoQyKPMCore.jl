@@ -19,11 +19,13 @@
 # https://doi.org/10.1016/j.commatsci.2011.02.021.
 
 @doc raw"""
-    lanczos(niters, v, A, S = I; rng = Random.default_rng())
+    lanczos(niters, v, A::TA, S::TS = I; rng = Random.default_rng()) where {TA, TS}
 
 Use `niters` Lanczos iterations to find a truncated tridiagonal representation of ``A\cdot S``, up to similarity transformation.
 The starting vector `v` is not modified. If `v` is zero, a random starting vector generated with `rng` is used instead.
 Here, ``A`` is any Hermitian matrix, while ``S`` is both Hermitian and positive definite.
+Each of `A` and `S` may be a matrix, a type for which `mul!(y, A, x)` is defined, or a function called as `A(y, x)` to evaluate ``y = A\cdot x`` in-place;
+see [The operator argument](@ref operator_argument).
 Traditional Lanczos uses the identity matrix, ``S = I``.
 The extension to non-identity matrices ``S`` is as follows:
 Each matrix-vector product ``A\cdot v`` becomes ``(A S) \cdot v``, and each vector inner product ``w^\dagger \cdot v`` becomes ``w^\dagger \cdot S \cdot v``.
@@ -42,7 +44,7 @@ Similar generalizations of Lanczos have been considered in [2] and [3].
 2. H. A. van der Vorst, Math. Comp. 39, 559-561 (1982), [https://doi.org/10.1090/s0025-5718-1982-0669648-0](https://doi.org/10.1090/s0025-5718-1982-0669648-0).
 3. M. Grüning, A. Marini, X. Gonze, Comput. Mater. Sci. 50, 2148-2156 (2011), [https://doi.org/10.1016/j.commatsci.2011.02.021](https://doi.org/10.1016/j.commatsci.2011.02.021).
 """
-function lanczos(niters, v, A, S = I; rng = Random.default_rng())
+function lanczos(niters, v, A::TA, S::TS = I; rng = Random.default_rng()) where {TA, TS}
 
     αs = zeros(real(eltype(v)), niters, size(v)[2:end]...)
     βs = zeros(real(eltype(v)), niters-1, size(v)[2:end]...)
@@ -55,20 +57,22 @@ end
 @doc raw"""
     lanczos!(
         αs::AbstractVector, βs::AbstractVector, v::AbstractVector,
-        A, S = I;
+        A::TA, S::TS = I;
         tmp::AbstractMatrix = similar(v, length(v), 5),
         rng = Random.default_rng()
-    )
+    ) where {TA, TS}
 
     lanczos!(
         αs::AbstractMatrix, βs::AbstractMatrix, v::AbstractMatrix,
-        A, S = I;
+        A::TA, S::TS = I;
         tmp::AbstractArray = similar(v, size(v)..., 5),
         rng = Random.default_rng()
-    )
+    ) where {TA, TS}
 
 Use Lanczos iterations to find a truncated tridiagonal representation of ``A\cdot S``, up to similarity transformation.
 Here, ``A`` is any Hermitian matrix, while ``S`` is both Hermitian and positive definite.
+Each of `A` and `S` may be a matrix, a type for which `mul!(y, A, x)` is defined, or a function called as `A(y, x)` to evaluate ``y = A\cdot x`` in-place;
+see [The operator argument](@ref operator_argument).
 Traditional Lanczos uses the identity matrix, ``S = I``.
 The extension to non-identity matrices ``S`` is as follows:
 Each matrix-vector product ``A\cdot v`` becomes ``(A S) \cdot v``, and each vector inner product ``w^\dagger \cdot v`` becomes ``w^\dagger \cdot S \cdot v``.
@@ -98,10 +102,10 @@ Similar generalizations of Lanczos have been considered in [2] and [3].
 """
 function lanczos!(
     αs::AbstractVector, βs::AbstractVector, v::AbstractVector,
-    A, S = I;
+    A::TA, S::TS = I;
     tmp::AbstractMatrix = _zeros_like(v, length(v), 5),
     rng = Random.default_rng()
-)
+) where {TA, TS}
 
     (vp, Sv, Svp, w, Sw) = eachcol(tmp)
 
@@ -143,10 +147,10 @@ end
 
 function lanczos!(
     αs::AbstractMatrix, βs::AbstractMatrix, v::AbstractMatrix,
-    A, S = I;
+    A::TA, S::TS = I;
     tmp::AbstractArray = _zeros_like(v, size(v)..., 5),
     rng = Random.default_rng()
-)
+) where {TA, TS}
 
     (vp, Sv, Svp, w, Sw) = eachslice(tmp, dims = 3)
 

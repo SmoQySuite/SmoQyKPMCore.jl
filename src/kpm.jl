@@ -55,9 +55,9 @@ end
 
 @doc raw"""
     kpm_moments(
-        M::Int, A, bounds, R::T,
+        M::Int, A::TA, bounds, R::T,
         tmp = similar(R, size(R)..., 3)
-    ) where {T<:AbstractVecOrMat}
+    ) where {T<:AbstractVecOrMat, TA}
 
 If ``R`` is a vector, calculate and return the first ``M`` moments as
 ```math
@@ -69,11 +69,14 @@ If ``R`` is a matrix then calculate the moments as
 \mu_m = \frac{1}{N} \sum_{n=1}^N \langle R_n | T_m(A^\prime) | R_n \rangle,
 ```
 where ``| R_n \rangle`` is the n'th column of ``R``.
+
+Here `A` may be a matrix, a type for which `mul!(y, A, x)` is defined, or a function called as `A(y, x)`
+to evaluate ``y = A\cdot x`` in-place; see [The operator argument](@ref operator_argument).
 """
 function kpm_moments(
-    M::Int, A, bounds, R::T,
+    M::Int, A::TA, bounds, R::T,
     tmp = _zeros_like(R, size(R)..., 3)
-) where {T<:AbstractVecOrMat}
+) where {T<:AbstractVecOrMat, TA}
 
     μ = zeros(eltype(R), M)
     kpm_moments!(μ, A, bounds, R, tmp)
@@ -83,9 +86,9 @@ end
 
 @doc raw"""
     kpm_moments(
-        M::Int, A, bounds, U::T, V::T,
+        M::Int, A::TA, bounds, U::T, V::T,
         tmp = similar(V, size(V)..., 3)
-    ) where {T<:AbstractVecOrMat}
+    ) where {T<:AbstractVecOrMat, TA}
 
 If ``U`` and ``V`` are vectors then calculate and return the first ``M`` moments
 ```math
@@ -97,11 +100,14 @@ If ``U`` and ``V`` are matrices then calculate the moments as
 \mu_m = \frac{1}{N} \sum_{n=1}^N \langle U_n | T_m(A^\prime) | V_n \rangle,
 ```
 where ``| U_n \rangle`` and ``| V_n \rangle`` are the n'th columns of each matrix.
+
+Here `A` may be a matrix, a type for which `mul!(y, A, x)` is defined, or a function called as `A(y, x)`
+to evaluate ``y = A\cdot x`` in-place; see [The operator argument](@ref operator_argument).
 """
 function kpm_moments(
-    M::Int, A, bounds, U::T, V::T,
+    M::Int, A::TA, bounds, U::T, V::T,
     tmp = _zeros_like(V, size(V)..., 3)
-) where {T<:AbstractVecOrMat}
+) where {T<:AbstractVecOrMat, TA}
 
     μ = zeros(eltype(U), M)
     kpm_moments!(μ, A, bounds, U, V, tmp)
@@ -111,9 +117,9 @@ end
 
 @doc raw"""
     kpm_moments!(
-        μ::AbstractVector, A, bounds, R::T,
+        μ::AbstractVector, A::TA, bounds, R::T,
         tmp = similar(R, size(R)..., 3)
-    ) where {T<:AbstractVecOrMat}
+    ) where {T<:AbstractVecOrMat, TA}
 
 If ``R`` is a vector, calculate and return the first ``M`` moments as
 ```math
@@ -125,11 +131,14 @@ If ``R`` is a matrix then calculate the moments as
 \mu_m = \frac{1}{N} \sum_{n=1}^N \langle R_n | T_m(A^\prime) | R_n \rangle,
 ```
 where ``| R_n \rangle`` is the n'th column of ``R``.
+
+Here `A` may be a matrix, a type for which `mul!(y, A, x)` is defined, or a function called as `A(y, x)`
+to evaluate ``y = A\cdot x`` in-place; see [The operator argument](@ref operator_argument).
 """
 function kpm_moments!(
-    μ::AbstractVector, A, bounds, R::T,
+    μ::AbstractVector, A::TA, bounds, R::T,
     tmp = _zeros_like(R, size(R)..., 3)
-) where {T<:AbstractVecOrMat}
+) where {T<:AbstractVecOrMat, TA}
 
     αₘ   = selectdim(tmp, ndims(tmp), 1)
     αₘ₋₁ = selectdim(tmp, ndims(tmp), 2)
@@ -169,9 +178,9 @@ end
 
 @doc raw"""
     kpm_moments!(
-        μ::AbstractVector, A, bounds, U::T, V::T,
+        μ::AbstractVector, A::TA, bounds, U::T, V::T,
         tmp = similar(V, size(V)..., 3)
-    ) where {T<:AbstractVecOrMat}
+    ) where {T<:AbstractVecOrMat, TA}
 
 If ``U`` and ``V`` are vectors then calculate and return the first ``M`` moments
 ```math
@@ -183,11 +192,14 @@ If ``U`` and ``V`` are matrices then calculate the moments as
 \mu_m = \frac{1}{N} \sum_{n=1}^N \langle U_n | T_m(A^\prime) | V_n \rangle,
 ```
 where ``| U_n \rangle`` and ``| V_n \rangle`` are the n'th columns of each matrix.
+
+Here `A` may be a matrix, a type for which `mul!(y, A, x)` is defined, or a function called as `A(y, x)`
+to evaluate ``y = A\cdot x`` in-place; see [The operator argument](@ref operator_argument).
 """
 function kpm_moments!(
-    μ::AbstractVector, A, bounds, U::T, V::T,
+    μ::AbstractVector, A::TA, bounds, U::T, V::T,
     tmp = _zeros_like(V, size(V)..., 3)
-) where {T<:AbstractVecOrMat}
+) where {T<:AbstractVecOrMat, TA}
 
     αₘ = selectdim(tmp, ndims(tmp), 1)
     αₘ₋₁ = selectdim(tmp, ndims(tmp), 2)
@@ -334,9 +346,9 @@ end
 
 @doc raw"""
     kpm_dot(
-        A, coefs::AbstractVector, bounds, R::T,
+        A::TA, coefs::AbstractVector, bounds, R::T,
         tmp = similar(R, size(R)..., 3)
-    ) where {T<:AbstractVecOrMat}
+    ) where {T<:AbstractVecOrMat, TA}
 
 If ``R`` is a single vector, then calculate the inner product
 ```math
@@ -354,11 +366,14 @@ S & = \langle R | F(A^\prime) | R \rangle \\
 \end{align*},
 ```
 where ``| R_n \rangle`` is a column of ``R``.
+
+Here `A` may be a matrix, a type for which `mul!(y, A, x)` is defined, or a function called as `A(y, x)`
+to evaluate ``y = A\cdot x`` in-place; see [The operator argument](@ref operator_argument).
 """
 function kpm_dot(
-    A, coefs::AbstractVector, bounds, R::T,
+    A::TA, coefs::AbstractVector, bounds, R::T,
     tmp = _zeros_like(R, size(R)..., 3)
-) where {T<:AbstractVecOrMat}
+) where {T<:AbstractVecOrMat, TA}
 
     αₘ   = selectdim(tmp, ndims(tmp), 1)
     αₘ₋₁ = selectdim(tmp, ndims(tmp), 2)
@@ -400,9 +415,9 @@ end
 
 @doc raw"""
     kpm_dot(
-        A, coefs::AbstractVector, bounds, U::T, V::T,
+        A::TA, coefs::AbstractVector, bounds, U::T, V::T,
         tmp = similar(V, size(V)..., 3)
-    ) where {T<:AbstractVecOrMat}
+    ) where {T<:AbstractVecOrMat, TA}
 
 If ``U`` and ``V`` are single vectors, then calculate the inner product
 ```math
@@ -420,11 +435,14 @@ S & = \langle U | F(A^\prime) | V \rangle \\
 \end{align*},
 ```
 where ``| U_n \rangle`` and ``| V_n \rangle`` are the columns of each matrix.
+
+Here `A` may be a matrix, a type for which `mul!(y, A, x)` is defined, or a function called as `A(y, x)`
+to evaluate ``y = A\cdot x`` in-place; see [The operator argument](@ref operator_argument).
 """
 function kpm_dot(
-    A, coefs::AbstractVector, bounds, U::T, V::T,
+    A::TA, coefs::AbstractVector, bounds, U::T, V::T,
     tmp = _zeros_like(V, size(V)..., 3)
-) where {T<:AbstractVecOrMat}
+) where {T<:AbstractVecOrMat, TA}
 
     αₘ = selectdim(tmp, ndims(tmp), 1)
     αₘ₋₁ = selectdim(tmp, ndims(tmp), 2)
@@ -458,15 +476,18 @@ end
 
 @doc raw"""
     kpm_mul(
-        A, coefs::AbstractVector, bounds, v::T, tmp = similar(v, size(v)..., 3)
-    ) where {T<:AbstractVecOrMat}
+        A::TA, coefs::AbstractVector, bounds, v::T, tmp = similar(v, size(v)..., 3)
+    ) where {T<:AbstractVecOrMat, TA}
 
 Evaluate and return the vector ``v^\prime = F(A) \cdot v`` where ``F(A)`` is represented by the Chebyshev expansion.
 For more information refer to [`kpm_mul!`](@ref).
+
+Here `A` may be a matrix, a type for which `mul!(y, A, x)` is defined, or a function called as `A(y, x)`
+to evaluate ``y = A\cdot x`` in-place; see [The operator argument](@ref operator_argument).
 """
 function kpm_mul(
-    A, coefs::AbstractVector, bounds, v::T, tmp = _zeros_like(v, size(v)..., 3)
-) where {T<:AbstractVecOrMat}
+    A::TA, coefs::AbstractVector, bounds, v::T, tmp = _zeros_like(v, size(v)..., 3)
+) where {T<:AbstractVecOrMat, TA}
 
     v′ = similar(v)
     kpm_mul!(v′, A, coefs, bounds, v, tmp)
@@ -476,22 +497,23 @@ end
 
 @doc raw"""
     kpm_mul!(
-        v′::T, A, coefs::AbstractVector, bounds, v::T,
+        v′::T, A::TA, coefs::AbstractVector, bounds, v::T,
         tmp = similar(v, size(v)..., 3)
-    ) where {T<:AbstractVecOrMat}
+    ) where {T<:AbstractVecOrMat, TA}
 
 Evaluates ``v^\prime = F(A) \cdot v``, writing the result to ``v^\prime``, where ``F(A)`` is represented by the Chebyshev expansion.
 Here `A` is either a function that can be called as `A(u,v)` to evaluate
 ``u = A\cdot v``, modifying `u` in-place, or is a type for which the operation `mul!(u, A, v)` is defined.
+Passing a closure as `A` adds no allocations; see [The operator argument](@ref operator_argument).
 The vector `coefs` contains Chebyshev expansion coefficients to approximate ``F(A)``, where the eigenspectrum
 of ``A`` is contained in the interval `(bounds[1], bounds[2])` specified by the `bounds` argument.
 The vector `v` is the vector getting multiplied by the Chebyshev expansion for ``F(A)``.
 Lastly, `tmp` is an array used to avoid dynamic memory allocations.
 """
 function kpm_mul!(
-    v′::T, A, coefs::AbstractVector, bounds, v::T,
+    v′::T, A::TA, coefs::AbstractVector, bounds, v::T,
     tmp = _zeros_like(v, size(v)..., 3)
-) where {T<:AbstractVecOrMat}
+) where {T<:AbstractVecOrMat, TA}
 
     αₘ = selectdim(tmp, ndims(tmp), 1)
     αₘ₋₁ = selectdim(tmp, ndims(tmp), 2)
@@ -523,13 +545,14 @@ end
 
 @doc raw"""
     kpm_lmul!(
-        A, coefs::AbstractVector, v::T, bounds,
+        A::TA, coefs::AbstractVector, v::T, bounds,
         tmp = similar(v, size(v)..., 3)
-    ) where {T<:AbstractVecOrMat}
+    ) where {T<:AbstractVecOrMat, TA}
 
 Evaluates ``v = F(A) \cdot v``, modifying ``v`` in-place, where ``F(A)`` is represented by the Chebyshev expansion.
 Here `A` is either a function that can be called as `A(u,v)` to evaluate
 ``u = A\cdot v``, modifying `u` in-place, or is a type for which the operation `mul!(u, A, v)` is defined.
+Passing a closure as `A` adds no allocations; see [The operator argument](@ref operator_argument).
 The vector `coefs` contains Chebyshev expansion coefficients to approximate ``F(A)``, where the eigenspectrum
 of ``A`` is contained in the interval `(bounds[1], bounds[2])` specified by the `bounds` argument.
 The vector `v` is the vector getting multiplied by the Chebyshev expansion for ``F(A)``.
@@ -540,9 +563,9 @@ Lastly, `tmp` is an array used to avoid dynamic memory allocations.
     in the argument list, i.e. `kpm_lmul!(A, coefs, v, bounds)` rather than `kpm_lmul!(A, coefs, bounds, v)`.
 """
 function kpm_lmul!(
-    A, coefs::AbstractVector, v::T, bounds,
+    A::TA, coefs::AbstractVector, v::T, bounds,
     tmp = _zeros_like(v, size(v)..., 3)
-) where {T<:AbstractVecOrMat}
+) where {T<:AbstractVecOrMat, TA}
 
     kpm_mul!(v, A, coefs, bounds, v, tmp)
 
@@ -605,19 +628,22 @@ end
 
 @doc raw"""
     kpm_eval!(
-        F::AbstractMatrix, A, coefs::AbstractVector, bounds,
+        F::AbstractMatrix, A::TA, coefs::AbstractVector, bounds,
         tmp = similar(F, size(F)..., 3)
-    )
+    ) where {TA}
 
 Evaluate and write the matrix ``F(A)`` to `F`, where ``A`` is an operator with strictly real eigenvalues that
 fall in the interval `(bounds[1], bounds[2])` specified by the `bounds` argument, and the function
 ``F(\bullet)`` is represented by a Chebyshev expansion with coefficients given by the vector `coefs`.
 Lastly, `tmp` is used to avoid dynamic memory allocations.
+
+Here `A` may be a matrix, a type for which `mul!(y, A, x)` is defined, or a function called as `A(y, x)`
+to evaluate ``y = A\cdot x`` in-place; see [The operator argument](@ref operator_argument).
 """
 function kpm_eval!(
-    F::AbstractMatrix, A, coefs::AbstractVector, bounds,
+    F::AbstractMatrix, A::TA, coefs::AbstractVector, bounds,
     tmp = _zeros_like(F, size(F)..., 3)
-)
+) where {TA}
 
     copyto!(F, I)
     kpm_mul!(F, A, coefs, bounds, F, tmp)
@@ -670,7 +696,7 @@ function _rescaling_coefficients(λ_min, λ_max)
 end
 
 # evaluate y = A′⋅x = (a⋅A + b)⋅x , modifying y in-place where A′ is the scaled version of A
-function _scaled_matrix_multiply!(y, A, x, a, b)
+function _scaled_matrix_multiply!(y, A::TA, x, a, b) where {TA}
 
     # y = A⋅x
     _matrix_multiply!(y, A, x)
@@ -698,7 +724,7 @@ function _chebyshev_step!(αₘ, αₘ₋₁, αₘ₋₂, A::AbstractMatrix, a,
     return αₘ, αₘ₋₂, αₘ₋₁
 end
 
-function _chebyshev_step!(αₘ, αₘ₋₁, αₘ₋₂, A, a, b)
+function _chebyshev_step!(αₘ, αₘ₋₁, αₘ₋₂, A::TA, a, b) where {TA}
 
     # αₘ = A′⋅αₘ₋₁
     _scaled_matrix_multiply!(αₘ, A, αₘ₋₁, a, b)
